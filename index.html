@@ -1,1 +1,1230 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>駅時刻表JSON作成ツール</title>
+<style>
+:root{color-scheme:dark;--bg:#111820;--panel:#1b2732;--border:#3a4b5b;--text:#eaf0f5;--muted:#a9b8c5;--blue:#287db8;--green:#21885a;--orange:#b8751b;--red:#ad4545}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:"Segoe UI","Meiryo",sans-serif}button,input,textarea,select{font:inherit}button{border:1px solid transparent;border-radius:7px;padding:9px 13px;color:white;font-weight:650;cursor:pointer}button:hover{filter:brightness(1.12)}button:disabled{opacity:.45;cursor:not-allowed}input,textarea,select{min-width:0;border:1px solid #526477;border-radius:6px;background:#111a23;color:var(--text);padding:8px}input:focus,textarea:focus,button:focus-visible,select:focus{outline:2px solid #64b5ed;outline-offset:2px}
+.topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 22px;background:#19232e;border-bottom:1px solid var(--border);box-shadow:0 3px 14px #0004}.topbar h1{margin:0;font-size:20px}.sub{color:var(--muted);font-size:12px;margin-top:3px}.top-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}.primary{background:var(--green)}.secondary{background:#3b5369}.import-btn{background:var(--orange)}.danger{background:var(--red)}main{width:min(1600px,100%);margin:0 auto;padding:20px;display:grid;gap:18px}.panel{min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:11px;padding:16px;box-shadow:0 5px 18px #0002}.heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.heading h2{margin:0;font-size:17px;color:#7fc3f1}.heading p{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.6}
+.meta-grid{display:grid;grid-template-columns:repeat(2,minmax(180px,1fr));gap:12px}.field{display:grid;gap:6px;min-width:0}.field label{font-size:12px;color:#c5d2dc}.field input,.field select{width:100%}.hint{font-size:11px;color:var(--muted);line-height:1.6}.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.count{color:var(--muted);font-size:12px;margin-left:auto}.table-wrap{overflow:auto;max-height:65vh;border:1px solid var(--border);border-radius:8px}table{width:100%;border-collapse:collapse;min-width:1420px}th,td{border-bottom:1px solid #344454;border-right:1px solid #344454;padding:8px;text-align:center}th:last-child,td:last-child{border-right:0}tbody tr:last-child td{border-bottom:0}th{position:sticky;top:0;z-index:2;background:#2b3b4a;color:#eaf4fc;font-size:12px}td{background:#192631}tbody tr:nth-child(even) td{background:#1d2b37}td input{width:100%}td.time-cell input{width:100px;text-align:center;font-variant-numeric:tabular-nums}td.id-cell input{min-width:145px}td.platform-cell input{min-width:125px}td.code-cell input{min-width:115px}.delete-row{background:var(--red);padding:7px 10px}#status{min-height:20px;margin:10px 0 0;color:#9fc7e4;font-size:12px;white-space:pre-wrap}.help{color:var(--muted);font-size:12px;line-height:1.75;margin:12px 0 0}.bulk-grid{display:grid;grid-template-columns:repeat(3,minmax(160px,1fr));gap:12px;align-items:end}.bulk-grid .field{min-width:0}.bulk-colors{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bulk-color-option{display:flex;align-items:center;gap:6px;padding:7px 9px;background:#15212b;border:1px solid #34495a;border-radius:7px;font-size:12px}.bulk-color-option input[type=checkbox]{width:17px;height:17px;margin:0}.bulk-color-option input[type=color]{width:42px;height:32px;padding:2px;cursor:pointer}.bulk-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.bulk-help{font-size:12px;color:var(--muted);line-height:1.65;margin:10px 0 0}
+details{margin-top:12px;border-top:1px solid var(--border);padding-top:12px}summary{cursor:pointer;color:#b9d9ee;font-size:13px;font-weight:650}.mapping-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}.mapping-grid textarea{width:100%;min-height:90px;resize:vertical;line-height:1.5}.modal-backdrop{display:none;position:fixed;inset:0;z-index:30;align-items:center;justify-content:center;padding:18px;background:#000b}.modal-backdrop.open{display:flex}.modal{width:min(850px,100%);max-height:92vh;overflow:auto;background:#202d39;border:1px solid #506477;border-radius:12px;padding:18px;box-shadow:0 18px 60px #0008}.modal h2{margin:0 0 8px;font-size:18px;color:#ffc46b}.modal p{color:var(--muted);font-size:12px;line-height:1.7}.modal textarea{display:block;width:100%;min-height:170px;resize:vertical;line-height:1.6}.modal-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px}.small-label{display:block;margin:12px 0 5px;color:#c5d2dc;font-size:12px}.unknown-list{display:grid;gap:8px;margin-top:10px}.unknown-row{display:grid;grid-template-columns:minmax(100px,1fr) minmax(170px,240px);align-items:center;gap:10px;padding:9px;background:#15212b;border:1px solid #34495a;border-radius:7px}.unknown-word{font-weight:700;color:#f0d39b}.preview-status{margin-top:8px;font-size:12px;color:#9fc7e4;white-space:pre-wrap}.inline-note{font-size:11px;color:var(--muted)}.line-default-wrap{overflow:auto;border:1px solid var(--border);border-radius:8px}.line-default-table{width:100%;min-width:760px;border-collapse:collapse}.line-default-table th,.line-default-table td{padding:8px;border-bottom:1px solid #344454;text-align:left}.line-default-table th{background:#2b3b4a}.line-default-table td input{width:100%}.line-default-table .line-delete{background:var(--red);padding:7px 10px}.train-name-default-table{min-width:980px}.green-car-rule-control{display:grid;gap:6px;min-width:190px}.green-car-rule-control select,.green-car-rule-control input{width:100%}.green-car-rule-custom[hidden]{display:none}
+ .required-parts-summary{padding:10px 12px;margin-bottom:12px;border:1px solid var(--border);border-radius:8px;background:#15212b;color:#cfe2ef;font-size:13px}
+.required-parts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.required-part-group{min-width:0;border:1px solid #3a4b5b;border-radius:8px;background:#17232d;overflow:hidden}
+.required-part-heading{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 11px;background:#263746;border-bottom:1px solid #3a4b5b}
+.required-part-heading strong{font-size:13px;color:#dcebf5}
+.required-part-heading span{font-size:11px;color:#a9b8c5;white-space:nowrap}
+.required-part-path{padding:6px 11px;color:#92b7d0;font-size:11px;overflow-wrap:anywhere}
+.required-part-values{display:grid;gap:0;padding:0 11px 6px}
+.required-part-value{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:6px 0;border-top:1px solid #2d3d4b;font-size:12px}
+.required-part-value code{color:#f0d39b;overflow-wrap:anywhere;white-space:normal}
+.required-part-value small{color:#a9b8c5;white-space:nowrap}
+.required-time-font{margin-top:12px;padding:11px 12px;border:1px solid #3a4b5b;border-radius:8px;background:#17232d;font-size:12px;line-height:1.75}
+.required-time-font strong{color:#dcebf5}
+.required-empty{padding:22px 12px;text-align:center;color:#9aabba;border:1px dashed #46596a;border-radius:8px;font-size:13px}
+.required-part-optional{margin-top:10px;padding:9px 11px;border:1px dashed #526477;border-radius:8px;color:#bdcbd6;font-size:12px}
+@media(max-width:800px){.bulk-grid{grid-template-columns:1fr 1fr}}@media(max-width:650px){.topbar{padding:12px}.topbar h1{font-size:17px}.top-actions{width:100%;margin-left:0}.top-actions button{flex:1}main{padding:12px}.panel{padding:12px}.meta-grid,.mapping-grid,.bulk-grid{grid-template-columns:1fr}.toolbar>button{flex:1}.count{width:100%;margin-left:0}.unknown-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div><h1>🚉 駅時刻表JSON作成ツール</h1><div class="sub">駅ごとの発車時刻・列車情報・項目別の文字色と背景色を設定します。</div></div>
+  <div class="top-actions">
+    <button type="button" class="primary" id="saveButton">💾 JSONをダウンロード</button>
+    <button type="button" class="secondary" id="saveZipButton">📦 ZIPをダウンロード</button>
+    <button type="button" class="secondary" id="loadButton">📂 JSONを読み込む</button>
+    <input type="file" id="jsonFile" accept=".json,application/json" hidden>
+  </div>
+</header>
+<datalist id="greenCarOptions"><option value="グリーン車（自由席）"></option><option value="グリーン車（指定席）"></option></datalist>
+<main>
+  <section class="panel">
+    <div class="heading"><div><h2>⚙️ 駅・番線の設定</h2><p>駅IDは駅レイアウト側の station.id、番線IDは駅レイアウト側の platforms[].id と一致させてください。</p></div></div>
+    <div class="meta-grid">
+      <div class="field"><label for="stationId">駅ID（stationId）</label><input id="stationId" type="text" value="aihara" placeholder="例：aihara" autocomplete="off"><span class="hint">例：aihara</span></div>
+      <div class="field"><label for="defaultPlatformId">新規行・一括取込の既定番線ID</label><input id="defaultPlatformId" type="text" value="platform-1" placeholder="例：platform-1" autocomplete="off"><span class="hint">各列車の番線IDは一覧で個別に変更できます。</span></div>
+    </div>
+  </section>
 
+  <section class="panel">
+    <div class="heading">
+      <div><h2>🕒 発車時刻表</h2><p>種別・行先・路線名・列車名・号数などを列車ごとに登録できます。時刻は24:05のような深夜表記にも対応します。</p></div>
+      <div class="toolbar"><button type="button" class="import-btn" id="openImport">📋 時刻表を一括入力</button><button type="button" class="primary" id="addRow">＋ 行を追加</button><span class="count" id="rowCount">0件</span></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>発車時刻</th><th>列車ID</th><th>番線ID</th><th>種別</th><th>行先</th><th>路線名</th><th>列車名</th><th>号数</th><th>両数</th><th>グリーン車</th><th>操作</th></tr></thead>
+        <tbody id="departureRows"></tbody>
+      </table>
+    </div>
+    <p id="status" role="status" aria-live="polite">時刻表データはありません。「行を追加」または一括入力から登録してください。</p>
+    <p class="help">種別などはカタログJSONのIDを入力してください。グリーン車は <code>グリーン車（自由席）</code> または <code>グリーン車（指定席）</code> を指定できます。空欄の項目はJSONに出力しません。種別がない列車でも、路線名・列車名などがあれば登録できます。</p>
+  </section>
+
+  <section class="panel" id="requiredPartsPanel">
+    <div class="heading">
+      <div><h2>🧩 表示に必要なパーツ</h2><p>現在の時刻表データから、発車標のカタログJSONに登録しておく必要がある項目を自動でまとめます。同じ値は1つに集約します。</p></div>
+      <div class="toolbar"><button type="button" class="secondary" id="copyRequiredParts">一覧をコピー</button><button type="button" class="primary" id="downloadRequiredParts">TXTで保存</button></div>
+    </div>
+    <div class="required-parts-summary" id="requiredPartsSummary" aria-live="polite">時刻表を入力すると必要なパーツを表示します。</div>
+    <div class="required-parts-grid" id="requiredPartsList"></div>
+    <div class="required-time-font" id="requiredTimeFont"></div>
+    <p class="bulk-help">ここに表示される値を、対応する <code>data/departureBoard/○○.json</code> の <code>id</code>・<code>name</code>・<code>nameEn</code> のいずれかに登録してください。<code>platformId</code> は番線を選ぶためのIDなので、表示用の「のりば」とは別です。文字色・背景色は同じ素材を色替えして使うため、色ごとの画像素材は不要です。接近表示は時刻表の列車データとは別の任意パーツです。</p>
+  </section>
+
+  <section class="panel">
+    <div class="heading">
+      <div><h2>🚆 路線別の自動設定</h2><p>路線名ごとに両数とグリーン車の情報を登録すると、インポート時にその路線の列車へ自動入力します。</p></div>
+      <div class="toolbar"><button type="button" class="secondary" id="addLineDefault">＋ 路線ルールを追加</button><button type="button" class="primary" id="applyLineDefaults">既存列車にも反映</button></div>
+    </div>
+    <div class="line-default-wrap">
+      <table class="line-default-table">
+        <thead><tr><th>路線名（JSONに保存する値）</th><th>両数（IDまたは表示名）</th><th>グリーン車（IDまたは表示名）</th><th>操作</th></tr></thead>
+        <tbody id="lineDefaultRows"></tbody>
+      </table>
+    </div>
+    <p class="bulk-help">路線名は時刻表の <code>line</code> と完全一致させてください。両数はカタログIDまたは表示名を入力します。グリーン車は「なし・自由席・指定席」から選択でき、カタログに独自のIDを使う場合は「カタログIDを直接指定」を選んで入力します。ルールは時刻表JSONの <code>lineDefaults</code> に保存されます。</p>
+  </section>
+
+  <section class="panel">
+    <div class="heading">
+      <div><h2>🚄 列車名別の自動設定</h2><p>列車名ごとに種別・両数・グリーン車を登録します。インポート時は路線別ルールよりこちらを優先します。</p></div>
+      <div class="toolbar"><button type="button" class="secondary" id="addTrainNameDefault">＋ 列車名ルールを追加</button><button type="button" class="primary" id="applyTrainNameDefaults">既存列車にも反映</button></div>
+    </div>
+    <div class="line-default-wrap">
+      <table class="line-default-table train-name-default-table">
+        <thead><tr><th>列車名（JSONに保存する値）</th><th>種別（IDまたは表示名）</th><th>両数（IDまたは表示名）</th><th>グリーン車</th><th>操作</th></tr></thead>
+        <tbody id="trainNameDefaultRows"></tbody>
+      </table>
+    </div>
+    <p class="bulk-help">列車名は時刻表の <code>trainName</code> と完全一致させてください。種別・両数を入力すると列車名から自動設定します。グリーン車は空欄なら路線別ルールを引き継ぎ、「なし」と入力するとグリーン車なしにできます。自由席・指定席やカタログIDも指定できます。列車名ルールは路線別ルールより優先され、JSONの <code>trainNameDefaults</code> に保存されます。</p>
+  </section>
+
+  <section class="panel">
+    <div class="heading"><div><h2>🎨 一括色設定</h2><p>同じ種別・行先・路線名などを持つ列車すべてに、文字色と背景色をまとめて設定できます。</p></div></div>
+    <div class="bulk-grid">
+      <div class="field"><label for="bulkColorField">色を変更する項目</label><select id="bulkColorField"></select></div>
+      <div class="field"><label for="bulkColorValue">対象の値</label><select id="bulkColorValue"><option value="">先に時刻表を登録してください</option></select></div>
+      <div class="field"><label>色の設定</label><div class="bulk-colors">
+        <label class="bulk-color-option"><input type="checkbox" id="bulkTextEnabled">文字色 <input type="color" id="bulkTextColor" value="#FF8000" disabled></label>
+        <label class="bulk-color-option"><input type="checkbox" id="bulkBackgroundEnabled">背景色 <input type="color" id="bulkBackgroundColor" value="#000000" disabled></label>
+      </div></div>
+    </div>
+    <div class="bulk-actions"><button type="button" class="primary" id="applyBulkColor">選択した値に一括適用</button><button type="button" class="secondary" id="clearBulkColor">選択した値の色を解除</button><span class="inline-note" id="bulkMatchCount">対象：0件</span></div>
+    <p class="bulk-help">文字色・背景色は別々に指定できます。チェックした色だけを変更し、チェックしていない色はそのまま残します。「色を解除」で両方をデフォルトに戻します。色は列車データの <code>colors</code> に保存されます。</p>
+  </section>
+
+  <section class="panel">
+    <div class="heading"><div><h2>📦 JSON / ZIP出力</h2><p>同じ時刻表データをJSON単体、またはJSONファイルだけを格納したZIPで保存できます。</p></div><div class="toolbar"><button type="button" class="secondary" id="previewExportButton">JSONを生成・確認</button></div></div>
+    <label class="small-label" for="exportPreview">出力する時刻表JSON</label>
+    <textarea id="exportPreview" readonly spellcheck="false" placeholder="「JSONを生成・確認」を押すと、現在の時刻表がここに表示されます"></textarea>
+    <p class="help">ZIPには <code>data/departureBoardTimetables/駅ID.json</code> だけを格納します。駅レイアウト側の <code>stations.json</code> の該当駅に <code>timetableFile</code> を設定してください。</p>
+  </section>
+</main>
+
+<div class="modal-backdrop" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+  <div class="modal">
+    <h2 id="importTitle">📋 時刻表の一括インポート</h2>
+    <p>駅探などからコピーした時刻表を貼り付けてください。「06時」のような時間見出しは自動で無視します。タブ区切りにも対応します。</p>
+    <p><b>例</b><br><code>06:52　快速　高崎行き</code><br><code>07:40　湘南　新宿行き</code></p>
+    <label class="small-label" for="importText">時刻表テキスト</label>
+    <textarea id="importText" spellcheck="false" placeholder="06時&#10;06:52&#9;快速&#9;高崎行き&#10;07:40&#9;湘南&#9;新宿行き"></textarea>
+    <div class="mapping-grid">
+      <div><label class="small-label" for="recognizedTypes">自動検出する種別</label><textarea id="recognizedTypes" style="min-height:90px" placeholder="普通&#10;快速&#10;特別快速&#10;特急">普通
+快速
+特別快速
+特急</textarea><span class="inline-note">ここに登録した語句だけを「種別」として自動判定します。初期設定には「特急」も含まれます。</span></div>
+      <div><label class="small-label" for="typeMappings">種別名からIDへの変換</label><textarea id="typeMappings" placeholder="普通=local1&#10;快速=rapid1&#10;特別快速=special_rapid&#10;特急=limited_express"></textarea><span class="inline-note">左側が時刻表上の名称、右側がJSONに保存するIDです。「特急=limited_express」など、実際のカタログIDに合わせて設定してください。</span></div>
+    </div>
+    <details>
+      <summary>行先・路線名・列車名・号数のID変換表（任意）</summary>
+      <div class="mapping-grid">
+        <div><label class="small-label" for="destinationMappings">行先</label><textarea id="destinationMappings" placeholder="高崎=takasaki&#10;新宿=shinjuku&#10;小金井=koganei"></textarea></div>
+        <div><label class="small-label" for="lineMappings">路線名</label><textarea id="lineMappings" placeholder="湘南=shonan"></textarea></div>
+        <div><label class="small-label" for="trainNameMappings">列車名</label><textarea id="trainNameMappings" placeholder="踊り子=odoriko"></textarea></div>
+        <div><label class="small-label" for="trainNumberMappings">号数</label><textarea id="trainNumberMappings" placeholder="1号=1&#10;3号=3"></textarea></div>
+      </div>
+      <p class="inline-note" style="margin-top:12px">路線名は行先だけから全列車共通で推測せず、同じ行に含まれる語句を「路線名」に分類して列車ごとに登録します。そのため、同じ「新宿行き」でも「湘南 新宿行き」は湘南新宿ライン、「特急 成田エクスプレス 新宿行き」は特急・成田エクスプレスとして別々に扱えます。</p>
+    </details>
+    <section style="margin-top:14px;padding-top:12px;border-top:1px solid #3a4b5b">
+      <div class="toolbar"><button type="button" class="secondary" id="analyzeImport">① 未知の語句を判定</button><span class="inline-note">「普通・快速・特別快速」以外の語句をどの項目に入れるか選べます。</span></div>
+      <div id="unknownTerms" class="unknown-list"></div>
+      <p id="importPreviewStatus" class="preview-status">まだ判定していません。</p>
+    </section>
+    <div class="modal-actions"><button type="button" class="secondary" id="cancelImport">キャンセル</button><button type="button" class="primary" id="runImport">② 時刻表に追加</button></div>
+  </div>
+</div>
+<script>
+"use strict";
+
+const state = { stationId: "aihara", defaultPlatformId: "platform-1", departures: [], lineDefaults: [], trainNameDefaults: [] };
+const $ = id => document.getElementById(id);
+const tbody = $("departureRows");
+const status = $("status");
+const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
+const FIELD_LABELS = {
+  type: "種別", destination: "行先", line: "路線名", trainName: "列車名",
+  trainNumber: "号数", platform: "のりば", door: "ドア数", cars: "両数",
+  delay: "遅れ", next: "先発・次発", first: "始発", greenCar: "グリーン車", time: "時刻"
+};
+const TEXT_FIELDS = ["type", "destination", "line", "trainName", "trainNumber", "platform", "door", "cars", "delay", "next", "first", "greenCar"];
+const IMPORT_FIELDS = ["line", "trainName", "trainNumber", "type", "ignore"];
+const REQUIRED_PART_FIELDS = [
+  { field: "type", label: "種別", path: "data/departureBoard/type.json" },
+  { field: "destination", label: "行先", path: "data/departureBoard/destination.json" },
+  { field: "line", label: "路線名", path: "data/departureBoard/line.json" },
+  { field: "trainName", label: "列車名", path: "data/departureBoard/trainName.json" },
+  { field: "trainNumber", label: "号数", path: "data/departureBoard/trainNumber.json" },
+  { field: "platform", label: "のりば", path: "data/departureBoard/platform.json" },
+  { field: "door", label: "ドア数", path: "data/departureBoard/door.json" },
+  { field: "cars", label: "両数", path: "data/departureBoard/cars.json" },
+  { field: "delay", label: "遅れ", path: "data/departureBoard/delay.json" },
+  { field: "next", label: "先発・次発", path: "data/departureBoard/next.json" },
+  { field: "first", label: "始発", path: "data/departureBoard/first.json" },
+  { field: "greenCar", label: "グリーン車", path: "data/departureBoard/greenCar.json" }
+];
+let analyzedImportText = null;
+let unknownFieldRules = new Map();
+
+function setStatus(message, error = false) {
+  status.textContent = message;
+  status.style.color = error ? "#ff9b9b" : "#9fc7e4";
+}
+
+function normalizeTime(value) {
+  const match = /^(\d{1,2}):([0-5]\d)$/.exec(String(value ?? "").trim());
+  if (!match) return null;
+  const hour = Number(match[1]);
+  if (!Number.isInteger(hour) || hour < 0 || hour > 28) return null;
+  return `${String(hour).padStart(2, "0")}:${match[2]}`;
+}
+
+function baseDepartureId(time) {
+  const station = state.stationId.trim() || "station";
+  return `${station}-${String(time).replace(":", "")}`;
+}
+
+function uniqueDepartureId(time, excluded = null) {
+  const base = baseDepartureId(time);
+  const used = new Set(state.departures.filter(row => row !== excluded).map(row => row.id));
+  if (!used.has(base)) return base;
+  let suffix = 2;
+  while (used.has(`${base}-${suffix}`)) suffix++;
+  return `${base}-${suffix}`;
+}
+
+function regenerateAutomaticIds() {
+  const used = new Set(state.departures.filter(row => !row.autoId).map(row => row.id));
+  for (const row of state.departures) {
+    if (!row.autoId) continue;
+    const base = baseDepartureId(row.time);
+    let id = base;
+    let suffix = 2;
+    while (used.has(id)) id = `${base}-${suffix++}`;
+    row.id = id;
+    used.add(id);
+  }
+}
+
+function normalizeColors(source = {}, legacyTypeColor = "") {
+  const colors = {};
+  if (source && typeof source === "object" && !Array.isArray(source)) {
+    for (const [field, value] of Object.entries(source)) {
+      if (!FIELD_LABELS[field] || !value || typeof value !== "object") continue;
+      const text = String(value.text ?? value.textColor ?? "").trim();
+      const background = String(value.background ?? value.backgroundColor ?? "").trim();
+      const entry = {};
+      if (HEX_COLOR_PATTERN.test(text)) entry.text = text;
+      if (HEX_COLOR_PATTERN.test(background)) entry.background = background;
+      if (Object.keys(entry).length) colors[field] = entry;
+    }
+  }
+  const oldTypeColor = String(legacyTypeColor ?? "").trim();
+  if (HEX_COLOR_PATTERN.test(oldTypeColor)) {
+    colors.type ??= {};
+    colors.type.text ??= oldTypeColor;
+  }
+  return colors;
+}
+
+function addDeparture(data = {}) {
+  const time = normalizeTime(data.time) ?? "08:00";
+  const row = {
+    id: String(data.id ?? ""),
+    platformId: String(data.platformId ?? data.platform_id ?? state.defaultPlatformId).trim(),
+    time,
+    type: String(data.type ?? ""),
+    destination: String(data.destination ?? ""),
+    line: String(data.line ?? ""),
+    trainName: String(data.trainName ?? ""),
+    trainNumber: String(data.trainNumber ?? ""),
+    cars: String(data.cars ?? ""),
+    greenCar: String(data.greenCar ?? ""),
+    greenCarExplicit: Boolean(data.greenCarExplicit ?? Object.prototype.hasOwnProperty.call(data, "greenCar")),
+    autoId: !data.id,
+    colors: normalizeColors(data.colors, data.typeColor)
+  };
+  for (const field of ["platform", "door", "delay", "next", "first"]) {
+    if (data[field] !== undefined && data[field] !== null) row[field] = String(data[field]);
+  }
+  if (!row.id) row.id = uniqueDepartureId(time);
+  state.departures.push(row);
+  sortDepartures();
+  render();
+}
+
+function sortDepartures() {
+  state.departures.sort((a, b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id));
+}
+
+function createInput(value, className, ariaLabel, onChange) {
+  const input = document.createElement("input");
+  input.type = "text";
+  input.value = value ?? "";
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.className = className;
+  input.setAttribute("aria-label", ariaLabel);
+  input.addEventListener("change", () => onChange(input.value.trim()));
+  return input;
+}
+
+function refreshBulkColorValues() {
+  const field = $("bulkColorField").value;
+  const select = $("bulkColorValue");
+  const previous = select.value;
+  const counts = new Map();
+  for (const row of state.departures) {
+    const value = String(row[field] ?? "").trim();
+    if (value) counts.set(value, (counts.get(value) ?? 0) + 1);
+  }
+  select.replaceChildren();
+  for (const [value, count] of [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], "ja"))) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = `${value}（${count}件）`;
+    select.appendChild(option);
+  }
+  if (!counts.size) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "対象の値がありません";
+    select.appendChild(option);
+  } else if (counts.has(previous)) {
+    select.value = previous;
+  }
+  updateBulkMatchCount();
+}
+
+function updateBulkMatchCount() {
+  const field = $("bulkColorField").value;
+  const value = $("bulkColorValue").value;
+  const count = value
+    ? state.departures.filter(row => String(row[field] ?? "").trim() === value).length
+    : 0;
+  $("bulkMatchCount").textContent = `対象：${count}件`;
+}
+
+function initializeBulkColorControls() {
+  const fieldSelect = $("bulkColorField");
+  for (const [field, label] of Object.entries(FIELD_LABELS)) {
+    const option = document.createElement("option");
+    option.value = field;
+    option.textContent = label;
+    fieldSelect.appendChild(option);
+  }
+  fieldSelect.addEventListener("change", refreshBulkColorValues);
+  $("bulkColorValue").addEventListener("change", updateBulkMatchCount);
+  $("bulkTextEnabled").addEventListener("change", () => { $("bulkTextColor").disabled = !$("bulkTextEnabled").checked; });
+  $("bulkBackgroundEnabled").addEventListener("change", () => { $("bulkBackgroundColor").disabled = !$("bulkBackgroundEnabled").checked; });
+  $("applyBulkColor").addEventListener("click", () => applyBulkColor(false));
+  $("clearBulkColor").addEventListener("click", () => applyBulkColor(true));
+  refreshBulkColorValues();
+}
+
+function applyBulkColor(clear = false) {
+  const field = $("bulkColorField").value;
+  const value = $("bulkColorValue").value;
+  if (!value) {
+    setStatus("色を適用する値を選択してください。", true);
+    return;
+  }
+  const targets = state.departures.filter(row => String(row[field] ?? "").trim() === value);
+  if (!targets.length) {
+    setStatus("一致する列車がありません。", true);
+    return;
+  }
+  for (const row of targets) {
+    row.colors ??= {};
+        const color = { ...(row.colors[field] ?? {}) };
+    if (clear) {
+      delete color.text;
+      delete color.background;
+    } else {
+      if ($("bulkTextEnabled").checked) color.text = $("bulkTextColor").value;
+      if ($("bulkBackgroundEnabled").checked) color.background = $("bulkBackgroundColor").value;
+    }
+    if (Object.keys(color).length) row.colors[field] = color;
+    else delete row.colors[field];
+    if (!Object.keys(row.colors).length) delete row.colors;
+  }
+  render();
+  refreshBulkColorValues();
+  setStatus(`${FIELD_LABELS[field]}「${value}」に一致する${targets.length}件へ${clear ? "色の指定を解除" : "色を一括設定"}しました。`);
+}
+
+function render() {
+  sortDepartures();
+  tbody.replaceChildren();
+  state.departures.forEach((row, index) => {
+    const tr = document.createElement("tr");
+    const addTextCell = (value, field, className, label, afterChange = null) => {
+      const td = document.createElement("td");
+      if (className) td.className = className;
+      td.appendChild(createInput(value, "", `${index + 1}件目の${label}`, next => {
+        row[field] = next;
+        if (afterChange) afterChange(next);
+        refreshBulkColorValues();
+        updateBulkMatchCount();
+        renderRequiredParts();
+      }));
+      return td;
+    };
+
+    const timeTd = document.createElement("td");
+    timeTd.className = "time-cell";
+    const timeInput = document.createElement("input");
+    timeInput.type = "text";
+    timeInput.inputMode = "numeric";
+    timeInput.placeholder = "08:05";
+    timeInput.value = row.time;
+    timeInput.setAttribute("aria-label", `${index + 1}件目の発車時刻`);
+    timeInput.addEventListener("change", () => {
+      const value = normalizeTime(timeInput.value);
+      if (!value) { setStatus(`${index + 1}件目の時刻が正しくありません。00:00～28:59で入力してください。`, true); timeInput.value = row.time; return; }
+      row.time = value;
+      if (row.autoId) row.id = uniqueDepartureId(value, row);
+      render();
+    });
+    timeTd.appendChild(timeInput);
+
+    const idTd = addTextCell(row.id, "id", "id-cell", "列車ID");
+    idTd.querySelector("input").addEventListener("change", event => {
+      const value = event.target.value.trim();
+      if (!value) { setStatus("列車IDは空欄にできません。", true); event.target.value = row.id; return; }
+      row.id = value; row.autoId = false;
+    });
+    const platformTd = addTextCell(row.platformId, "platformId", "platform-cell", "番線ID");
+    const typeTd = addTextCell(row.type, "type", "code-cell", "種別");
+    const destinationTd = addTextCell(row.destination, "destination", "code-cell", "行先");
+    const lineTd = addTextCell(row.line, "line", "code-cell", "路線名", () => {
+      const matchedLine = applyLineDefaultsToDeparture(row);
+      const matchedTrainName = applyTrainNameDefaultsToDeparture(row);
+      if (matchedLine || matchedTrainName) render();
+    });
+    const trainNameTd = addTextCell(row.trainName, "trainName", "code-cell", "列車名", () => {
+      if (applyTrainNameDefaultsToDeparture(row)) render();
+    });
+    const trainNumberTd = addTextCell(row.trainNumber, "trainNumber", "code-cell", "号数");
+    const carsTd = addTextCell(row.cars, "cars", "code-cell", "両数");
+    const greenCarTd = addTextCell(row.greenCar, "greenCar", "code-cell", "グリーン車", () => {
+      row.greenCarExplicit = true;
+    });
+    greenCarTd.querySelector("input").setAttribute("list", "greenCarOptions");
+    greenCarTd.querySelector("input").placeholder = "なし / 自由席 / 指定席";
+
+    const actionTd = document.createElement("td");
+    const remove = document.createElement("button");
+    remove.type = "button"; remove.className = "delete-row"; remove.textContent = "削除";
+    remove.addEventListener("click", () => {
+      state.departures.splice(state.departures.indexOf(row), 1);
+      render(); refreshBulkColorValues(); setStatus("列車データを削除しました。");
+    });
+    actionTd.appendChild(remove);
+    tr.append(timeTd, idTd, platformTd, typeTd, destinationTd, lineTd, trainNameTd, trainNumberTd, carsTd, greenCarTd, actionTd);
+    tbody.appendChild(tr);
+  });
+  if (state.departures.length === 0) {
+    const tr = document.createElement("tr"); const td = document.createElement("td");
+    td.colSpan = 11; td.textContent = "時刻表データはありません。「行を追加」から入力してください。";
+    td.style.padding = "28px 12px"; td.style.color = "#90a1b2"; tr.appendChild(td); tbody.appendChild(tr);
+  }
+  $("rowCount").textContent = `${state.departures.length}件`;
+  refreshBulkColorValues();
+  renderRequiredParts();
+}
+
+function getRequiredPartValue(value) {
+  if (value === undefined || value === null) return "";
+  if (typeof value === "object") {
+    value = value.id ?? value.dataId ?? value.name ?? value.nameEn ?? value.value ?? "";
+  }
+  return String(value).trim();
+}
+
+function getRequiredPartsData() {
+  return REQUIRED_PART_FIELDS.map(definition => {
+    const counts = new Map();
+    for (const departure of state.departures) {
+      const value = getRequiredPartValue(
+        departure[definition.field] ?? departure.fields?.[definition.field]
+      );
+      if (value) counts.set(value, (counts.get(value) ?? 0) + 1);
+    }
+    return {
+      ...definition,
+      values: [...counts.entries()]
+        .map(([value, count]) => ({ value, count }))
+        .sort((a, b) => a.value.localeCompare(b.value, "ja"))
+    };
+  }).filter(group => group.values.length > 0);
+}
+
+function getRequiredTimeFontData() {
+  const times = state.departures
+    .map(departure => String(departure.time ?? "").trim())
+    .filter(value => /^(?:\d{1,2}):[0-5]\d$/.test(value));
+  const hours = new Set();
+  const minutes = new Set();
+  const characters = new Set();
+  for (const time of times) {
+    const [hourText, minuteText] = time.split(":");
+    const hour = Number(hourText);
+    const hourGlyph = String(hour);
+    hours.add(hourGlyph);
+    minutes.add(minuteText);
+    for (const char of `${hourGlyph}:${minuteText}`) characters.add(char);
+  }
+  return {
+    times: [...new Set(times)].sort((a, b) => a.localeCompare(b)),
+    hours: [...hours].sort((a, b) => Number(a) - Number(b)),
+    minutes: [...minutes].sort(),
+    characters: [...characters].sort((a, b) => a === ":" ? 1 : b === ":" ? -1 : a.localeCompare(b))
+  };
+}
+
+function renderRequiredParts() {
+  const groups = getRequiredPartsData();
+  const uniqueCount = groups.reduce((sum, group) => sum + group.values.length, 0);
+  $("requiredPartsSummary").textContent = state.departures.length
+    ? `${state.departures.length}本の列車から ${groups.length}カテゴリ・${uniqueCount}種類の素材候補を抽出しました。同じ値は1つにまとめています。`
+    : "時刻表データを追加すると、必要なパーツがここに表示されます。";
+
+  const container = $("requiredPartsList");
+  container.replaceChildren();
+  if (!groups.length) {
+    const empty = document.createElement("div");
+    empty.className = "required-empty";
+    empty.textContent = "表示用の素材データがまだありません。時刻表を読み込むか、行を追加してください。";
+    container.appendChild(empty);
+  } else {
+    for (const group of groups) {
+      const card = document.createElement("section");
+      card.className = "required-part-group";
+      const heading = document.createElement("div");
+      heading.className = "required-part-heading";
+      const title = document.createElement("strong");
+      title.textContent = group.label;
+      const count = document.createElement("span");
+      count.textContent = `${group.values.length}種類`;
+      heading.append(title, count);
+      const filePath = document.createElement("div");
+      filePath.className = "required-part-path";
+      filePath.textContent = group.path;
+      const list = document.createElement("div");
+      list.className = "required-part-values";
+      for (const item of group.values) {
+        const valueRow = document.createElement("div");
+        valueRow.className = "required-part-value";
+                const value = document.createElement("code");
+        value.textContent = item.value;
+        const uses = document.createElement("small");
+        uses.textContent = `使用 ${item.count}件`;
+        valueRow.append(value, uses);
+        list.appendChild(valueRow);
+      }
+      card.append(heading, filePath, list);
+      container.appendChild(card);
+    }
+  }
+
+  const timeData = getRequiredTimeFontData();
+  const timeContainer = $("requiredTimeFont");
+  timeContainer.replaceChildren();
+  const timeTitle = document.createElement("strong");
+  timeTitle.textContent = "時刻表示用フォント";
+  const timePath = document.createElement("div");
+  timePath.textContent = "fonts/font_departureBoardTime.json";
+  const timeDetail = document.createElement("div");
+  timeDetail.textContent = timeData.times.length
+    ? `使用時刻：${timeData.times.join("、")}\n2マス用 characters：${timeData.characters.join("、")}\n3・4マス用 hours：${timeData.hours.join("、")} / minutes：${timeData.minutes.join("、")} / colon：「:」`
+    : "時刻が登録されると、必要な数字・時・分の字形を表示します。";
+  timeDetail.style.whiteSpace = "pre-wrap";
+  timeContainer.append(timeTitle, timePath, timeDetail);
+
+  const optional = document.createElement("div");
+  optional.className = "required-part-optional";
+  optional.textContent = "任意：接近案内をレイアウトに配置する場合は data/departureBoard/approach.json の素材も必要です。時刻表の departures には接近表示の項目を登録しません。";
+  timeContainer.appendChild(optional);
+}
+
+function buildRequiredPartsText() {
+  const groups = getRequiredPartsData();
+  const timeData = getRequiredTimeFontData();
+  const lines = [
+    `必要パーツ一覧：${$("stationId").value.trim() || "駅ID未設定"}`,
+    `対象列車：${state.departures.length}件`,
+    ""
+  ];
+  for (const group of groups) {
+    lines.push(`${group.label} / ${group.path}`);
+    for (const item of group.values) lines.push(`  ${item.value}（${item.count}件）`);
+    lines.push("");
+  }
+  lines.push("時刻表示用フォント / fonts/font_departureBoardTime.json");
+  if (timeData.times.length) {
+    lines.push(`  使用時刻：${timeData.times.join("、")}`);
+    lines.push(`  2マス用 characters：${timeData.characters.join("、")}`);
+    lines.push(`  3・4マス用 hours：${timeData.hours.join("、")}`);
+    lines.push(`  3・4マス用 minutes：${timeData.minutes.join("、")}`);
+    lines.push("  colon：:");
+  } else {
+    lines.push("  時刻データなし");
+  }
+  lines.push("", "任意：接近案内をレイアウトに配置する場合は data/departureBoard/approach.json も必要です。");
+  lines.push("platformIdは番線選択用のIDで、表示用の「のりば」素材とは別です。");
+  return lines.join("\n");
+}
+
+async function copyRequiredParts() {
+  const text = buildRequiredPartsText();
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      textarea.remove();
+    }
+    setStatus("必要パーツ一覧をクリップボードにコピーしました。");
+  } catch (error) {
+    setStatus("コピーできませんでした。TXT保存を利用してください。", true);
+  }
+}
+
+function downloadRequiredParts() {
+  const stationId = $("stationId").value.trim() || "station";
+  const blob = new Blob([buildRequiredPartsText()], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${stationId}_required_parts.txt`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setStatus("必要パーツ一覧をTXTファイルで保存しました。");
+}
+
+$("copyRequiredParts").addEventListener("click", copyRequiredParts);
+$("downloadRequiredParts").addEventListener("click", downloadRequiredParts);
+
+function normalizeLineDefault(rule = {}) {
+  return {
+    line: String(rule.line ?? "").trim(),
+    cars: String(rule.cars ?? "").trim(),
+    greenCar: String(rule.greenCar ?? "").trim()
+  };
+}
+
+function findLineDefault(line) {
+  const key = String(line ?? "").trim();
+  if (!key) return null;
+  return state.lineDefaults.find(rule => String(rule.line ?? "").trim() === key) ?? null;
+}
+
+function applyLineDefaultsToDeparture(departure, onlyMissing = false) {
+  const rule = findLineDefault(departure.line);
+  if (!rule) return false;
+  if (!onlyMissing || !String(departure.cars ?? "").trim()) {
+    departure.cars = String(rule.cars ?? "").trim();
+  }
+  if (!onlyMissing || !departure.greenCarExplicit) {
+    departure.greenCar = String(rule.greenCar ?? "").trim();
+    departure.greenCarExplicit = true;
+  }
+  return true;
+}
+
+function applyLineDefaultsToExisting() {
+  let count = 0;
+  for (const departure of state.departures) {
+    const matchedLine = applyLineDefaultsToDeparture(departure);
+    const matchedTrainName = applyTrainNameDefaultsToDeparture(departure);
+    if (matchedLine || matchedTrainName) count++;
+  }
+  render();
+  setStatus(`${count}件の列車に路線別・列車名別の自動設定を反映しました。列車名ルールは路線ルールより優先されます。`);
+}
+
+function normalizeTrainNameDefault(rule = {}) {
+  return {
+    trainName: String(rule.trainName ?? "").trim(),
+    type: String(rule.type ?? "").trim(),
+    cars: String(rule.cars ?? "").trim(),
+    greenCar: String(rule.greenCar ?? "").trim()
+  };
+}
+
+function findTrainNameDefault(trainName) {
+  const key = String(trainName ?? "").trim();
+  if (!key) return null;
+  return state.trainNameDefaults.find(rule => String(rule.trainName ?? "").trim() === key) ?? null;
+}
+
+function applyTrainNameDefaultsToDeparture(departure) {
+  const rule = findTrainNameDefault(departure.trainName);
+  if (!rule) return false;
+  if (rule.type) departure.type = rule.type;
+  if (rule.cars) departure.cars = rule.cars;
+  if (rule.greenCar) {
+    departure.greenCar = rule.greenCar === "なし" ? "" : rule.greenCar;
+    departure.greenCarExplicit = true;
+  }
+  return true;
+}
+
+function applyTrainNameDefaultsToExisting() {
+  let count = 0;
+  for (const departure of state.departures) {
+    if (applyTrainNameDefaultsToDeparture(departure)) count++;
+  }
+  render();
+  setStatus(`${count}件の列車に列車名別の種別・両数・グリーン車設定を反映しました。`);
+}
+
+function renderTrainNameDefaults() {
+  const container = $("trainNameDefaultRows");
+  container.replaceChildren();
+  if (!state.trainNameDefaults.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 5;
+    td.textContent = "列車名ルールはまだありません。「列車名ルールを追加」から登録してください。";
+        td.style.color = "#90a1b2";
+    td.style.padding = "18px";
+    tr.appendChild(td);
+    container.appendChild(tr);
+    return;
+  }
+
+  state.trainNameDefaults.forEach((rule, index) => {
+    const tr = document.createElement("tr");
+    const createRuleInput = (field, label, placeholder) => {
+      const td = document.createElement("td");
+      const input = document.createElement("input");
+      input.type = "text";
+      input.value = rule[field] ?? "";
+      input.placeholder = placeholder;
+      input.setAttribute("aria-label", `${index + 1}件目の${label}`);
+      input.addEventListener("change", () => {
+        rule[field] = input.value.trim();
+      });
+      td.appendChild(input);
+      return td;
+    };
+
+    const nameTd = createRuleInput("trainName", "列車名", "例：成田エクスプレス または trainName ID");
+    const typeTd = createRuleInput("type", "種別", "例：limited_express または 特急");
+    const carsTd = createRuleInput("cars", "両数", "例：12cars または 12両");
+    const greenTd = createRuleInput("greenCar", "グリーン車", "空欄=路線設定を継承 / なし / 自由席 / 指定席");
+    greenTd.querySelector("input").setAttribute("list", "greenCarOptions");
+
+    const actionTd = document.createElement("td");
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "line-delete";
+    remove.textContent = "削除";
+    remove.addEventListener("click", () => {
+      state.trainNameDefaults.splice(index, 1);
+      renderTrainNameDefaults();
+    });
+    actionTd.appendChild(remove);
+    tr.append(nameTd, typeTd, carsTd, greenTd, actionTd);
+    container.appendChild(tr);
+  });
+}
+
+function renderLineDefaults() {
+  const container = $("lineDefaultRows");
+  container.replaceChildren();
+  if (!state.lineDefaults.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 4;
+    td.textContent = "路線ルールはまだありません。「路線ルールを追加」から登録してください。";
+    td.style.color = "#90a1b2";
+    td.style.padding = "18px";
+    tr.appendChild(td);
+    container.appendChild(tr);
+    return;
+  }
+
+  state.lineDefaults.forEach((rule, index) => {
+    const tr = document.createElement("tr");
+    const createRuleInput = (field, label, placeholder) => {
+      const td = document.createElement("td");
+      const input = document.createElement("input");
+      input.type = "text";
+      input.value = rule[field] ?? "";
+      input.placeholder = placeholder;
+      input.setAttribute("aria-label", `${index + 1}件目の${label}`);
+      input.addEventListener("change", () => {
+        rule[field] = input.value.trim();
+      });
+      td.appendChild(input);
+      return td;
+    };
+
+    const lineTd = createRuleInput("line", "路線名", "例：高崎線 または line ID");
+    const carsTd = createRuleInput("cars", "両数", "例：15cars または 15両");
+    const greenTd = document.createElement("td");
+    const greenControl = document.createElement("div");
+    greenControl.className = "green-car-rule-control";
+    const greenSelect = document.createElement("select");
+    greenSelect.setAttribute("aria-label", `${index + 1}件目のグリーン車種別`);
+    const greenOptions = [
+      { value: "", label: "グリーン車なし" },
+      { value: "グリーン車（自由席）", label: "グリーン車（自由席）" },
+      { value: "グリーン車（指定席）", label: "グリーン車（指定席）" },
+      { value: "__custom__", label: "カタログIDを直接指定" }
+    ];
+    greenOptions.forEach(optionData => {
+      const option = document.createElement("option");
+      option.value = optionData.value;
+      option.textContent = optionData.label;
+      greenSelect.appendChild(option);
+    });
+    const greenCustom = document.createElement("input");
+    greenCustom.type = "text";
+    greenCustom.className = "green-car-rule-custom";
+    greenCustom.placeholder = "greenCar.json のIDまたは名称";
+    greenCustom.setAttribute("aria-label", `${index + 1}件目のグリーン車カタログID`);
+    const knownGreenCarValues = ["", "グリーン車（自由席）", "グリーン車（指定席）"];
+    if (knownGreenCarValues.includes(rule.greenCar)) {
+      greenSelect.value = rule.greenCar;
+      greenCustom.hidden = true;
+    } else if (rule.greenCar) {
+      greenSelect.value = "__custom__";
+      greenCustom.value = rule.greenCar;
+      greenCustom.hidden = false;
+    } else {
+      greenSelect.value = "";
+      greenCustom.hidden = true;
+    }
+    greenSelect.addEventListener("change", () => {
+      const isCustom = greenSelect.value === "__custom__";
+      greenCustom.hidden = !isCustom;
+      rule.greenCar = isCustom ? greenCustom.value.trim() : greenSelect.value;
+    });
+    greenCustom.addEventListener("change", () => {
+      rule.greenCar = greenCustom.value.trim();
+    });
+    greenControl.append(greenSelect, greenCustom);
+    greenTd.appendChild(greenControl);
+    const actionTd = document.createElement("td");
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "line-delete";
+    remove.textContent = "削除";
+    remove.addEventListener("click", () => {
+      state.lineDefaults.splice(index, 1);
+      renderLineDefaults();
+    });
+    actionTd.appendChild(remove);
+    tr.append(lineTd, carsTd, greenTd, actionTd);
+    container.appendChild(tr);
+  });
+}
+
+function parseMappings(text) {
+  const map = new Map();
+  String(text ?? "").split(/\r?\n/).forEach(line => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) return;
+    const index = trimmed.indexOf("=");
+    if (index < 1) return;
+    map.set(trimmed.slice(0, index).trim(), trimmed.slice(index + 1).trim());
+  });
+  return map;
+}
+
+function mapValue(map, value) { return map.get(value) ?? value; }
+function getRecognizedTypes() {
+  return new Set($("recognizedTypes").value.split(/\r?\n/).map(value => value.trim()).filter(Boolean));
+}
+
+function getDefaultImportField(token) {
+  if (/^(?:第)?\d+号$/.test(token)) return "trainNumber";
+  if (/(?:エクスプレス|ライナー|踊り子|あずさ|ひたち|わかしお|しおさい|さざなみ)/.test(token)) {
+    return "trainName";
+  }
+  return "line";
+}
+
+function splitImportedLine(rawLine, lineNumber) {
+  const line = String(rawLine ?? "").trim();
+  if (!line) return { skip: true };
+  if (/^\d{1,2}\s*時(?:台)?$/.test(line)) return { skip: true };
+
+  let cells;
+  if (line.includes("\t")) {
+    cells = line.split("\t").map(value => value.trim()).filter(Boolean);
+  } else {
+    const normalized = line.replace(/[\u3000\s]+/g, " ").trim();
+    const match = /^(\d{1,2}[:：]\d{2})(?:\s+(.+))?$/.exec(normalized);
+    if (!match) return { error: true, lineNumber };
+    cells = [match[1], ...(match[2] ? match[2].split(/\s+/) : [])];
+  }
+  if (cells.length < 2) return { error: true, lineNumber };
+  const time = normalizeTime(cells.shift());
+  if (!time || !cells.length) return { error: true, lineNumber };
+
+  let platformId = state.defaultPlatformId.trim();
+  if (cells.length >= 3 && /^(platform|track|番線)[-_]?/i.test(cells[0])) {
+    platformId = cells.shift();
+  }
+  if (!platformId) return { error: true, lineNumber };
+  const destinationRaw = String(cells.pop() ?? "").replace(/(?:行き|行)$/, "").trim();
+  if (!destinationRaw) return { error: true, lineNumber };
+  return { time, platformId, tokens: cells, destinationRaw, lineNumber };
+}
+
+function analyzeImport() {
+  const rows = [];
+  const failed = [];
+  const unknown = new Set();
+  const recognized = getRecognizedTypes();
+  const rawLines = $("importText").value.split(/\r?\n/);
+  rawLines.forEach((line, index) => {
+    const parsed = splitImportedLine(line, index + 1);
+    if (parsed.skip) return;
+    if (parsed.error) { failed.push(index + 1); return; }
+    rows.push(parsed);
+    for (const token of parsed.tokens) {
+      if (recognized.has(token)) continue;
+      if (/^(platform|track|番線)[-_]?/i.test(token)) continue;
+      unknown.add(token);
+    }
+  });
+
+  unknownFieldRules = new Map();
+  const container = $("unknownTerms");
+  container.replaceChildren();
+  for (const token of [...unknown].sort((a, b) => a.localeCompare(b, "ja"))) {
+    const row = document.createElement("div");
+    row.className = "unknown-row";
+    const word = document.createElement("span");
+    word.className = "unknown-word";
+    word.textContent = `「${token}」`;
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", `${token}の分類`);
+    const defaultField = getDefaultImportField(token);
+    for (const field of IMPORT_FIELDS) {
+      const option = document.createElement("option");
+      option.value = field;
+      option.textContent = field === "ignore" ? "読み込まない" : FIELD_LABELS[field];
+      select.appendChild(option);
+    }
+    select.value = defaultField;
+    select.addEventListener("change", () => unknownFieldRules.set(token, select.value));
+    unknownFieldRules.set(token, defaultField);
+    row.append(word, select);
+    container.appendChild(row);
+  }
+
+  analyzedImportText = $("importText").value;
+  const skippedHeaders = rawLines.filter(line => /^\s*\d{1,2}\s*時(?:台)?\s*$/.test(line)).length;
+  $("importPreviewStatus").textContent = `${rows.length}件の列車行を検出。${unknown.size}種類の未認識語句を分類できます。${skippedHeaders}件の「○時」見出しは無視します。${failed.length ? `\n読み取れない行：${failed.join(", ")}行目` : ""}`;
+  return { rows, failed };
+}
+
+function buildImportedDeparture(parsed, maps, recognized) {
+  const mappedDestination = mapValue(maps.destination, parsed.destinationRaw);
+  const result = {
+    time: parsed.time,
+    platformId: parsed.platformId,
+    type: "",
+    destination: mappedDestination,
+    line: "",
+    trainName: "",
+    trainNumber: ""
+  };
+  const valuesByField = { line: [], trainName: [], trainNumber: [], type: [] };
+  for (const token of parsed.tokens) {
+    if (!token) continue;
+    if (recognized.has(token)) {
+      valuesByField.type.push(mapValue(maps.type, token));
+      continue;
+    }
+    const field = unknownFieldRules.get(token) ?? "line";
+    if (field === "ignore") continue;
+    const map = maps[field] ?? new Map();
+    valuesByField[field].push(mapValue(map, token));
+  }
+  for (const field of Object.keys(valuesByField)) {
+    if (valuesByField[field].length) result[field] = valuesByField[field].join(" ");
+  }
+  applyLineDefaultsToDeparture(result);
+  applyTrainNameDefaultsToDeparture(result);
+  return result;
+}
+
+function processImport() {
+  if (analyzedImportText !== $("importText").value) analyzeImport();
+  const recognized = getRecognizedTypes();
+  const maps = {
+    type: parseMappings($("typeMappings").value),
+    destination: parseMappings($("destinationMappings").value),
+    line: parseMappings($("lineMappings").value),
+    trainName: parseMappings($("trainNameMappings").value),
+    trainNumber: parseMappings($("trainNumberMappings").value)
+  };
+  const parsedRows = [];
+  const failed = [];
+  $("importText").value.split(/\r?\n/).forEach((line, index) => {
+    const parsed = splitImportedLine(line, index + 1);
+    if (parsed.skip) return;
+    if (parsed.error) { failed.push(index + 1); return; }
+    parsedRows.push(buildImportedDeparture(parsed, maps, recognized));
+  });
+  if (!parsedRows.length) {
+    $("importPreviewStatus").textContent = "読み込める列車行がありません。時刻と行先を確認してください。";
+    setStatus("読み込める列車行がありません。", true);
+    return;
+  }
+  for (const entry of parsedRows) addDeparture(entry);
+  closeImport();
+  $("importText").value = "";
+  const failedText = failed.length ? ` 読み込めなかった行：${failed.join(", ")}行目。` : "";
+  const missingType = parsedRows.filter(row => !row.type).length;
+  const autoLineCount = parsedRows.filter(row => row.line).length;
+  setStatus(`${parsedRows.length}件を追加し、時刻順に並べ替えました。路線名あり：${autoLineCount}件。種別未設定：${missingType}件。${failedText}`);
+}
+
+function buildExportData() {
+  const stationId = $("stationId").value.trim();
+  if (!stationId) throw new Error("駅ID（stationId）を入力してください。");
+  if (!state.departures.length) throw new Error("時刻表データがありません。");
+  const ids = new Set();
+  const departures = state.departures.map((row, index) => {
+    const time = normalizeTime(row.time);
+    if (!time) throw new Error(`${index + 1}件目の発車時刻が正しくありません。`);
+    const id = String(row.id).trim();
+    const platformId = String(row.platformId).trim();
+    const type = String(row.type ?? "").trim();
+    const destination = String(row.destination ?? "").trim();
+    const line = String(row.line ?? "").trim();
+    const trainName = String(row.trainName ?? "").trim();
+    const trainNumber = String(row.trainNumber ?? "").trim();
+    if (!id || !platformId || !destination) throw new Error(`${index + 1}件目に列車ID・番線ID・行先の空欄があります。`);
+    if (!type && !line && !trainName && !trainNumber) throw new Error(`${index + 1}件目は種別・路線名・列車名・号数のいずれかを入力してください。`);
+    if (ids.has(id)) throw new Error(`列車ID「${id}」が重複しています。IDを変更してください。`);
+    ids.add(id);
+    const departure = { id, platformId, time, destination };
+    if (type) departure.type = type;
+    if (line) departure.line = line;
+    if (trainName) departure.trainName = trainName;
+    if (trainNumber) departure.trainNumber = trainNumber;
+    for (const field of ["platform", "door", "cars", "delay", "next", "first"]) {
+      const value = String(row[field] ?? "").trim();
+      if (value) departure[field] = value;
+    }
+    const greenCar = String(row.greenCar ?? "").trim();
+    if (greenCar || row.greenCarExplicit) departure.greenCar = greenCar;
+    const colors = normalizeColors(row.colors);
+    if (Object.keys(colors).length) departure.colors = colors;
+    return departure;
+  });
+  departures.sort((a, b) => a.time.localeCompare(b.time));
+  const lineDefaults = state.lineDefaults
+    .map(normalizeLineDefault)
+    .filter(rule => rule.line)
+    .map(rule => ({ line: rule.line, cars: rule.cars, greenCar: rule.greenCar }));
+  const trainNameDefaults = state.trainNameDefaults
+    .map(normalizeTrainNameDefault)
+    .filter(rule => rule.trainName)
+    .map(rule => ({ trainName: rule.trainName, type: rule.type, cars: rule.cars, greenCar: rule.greenCar }));
+  return { version: 1, stationId, lineDefaults, trainNameDefaults, departures };
+}
+
+function renderExportPreview() {
+  try {
+    const data = buildExportData();
+    $("exportPreview").value = JSON.stringify(data, null, 4);
+    setStatus("時刻表JSONを生成しました。JSONまたはZIPで保存できます。");
+    return data;
+  } catch (error) {
+    setStatus(error.message, true);
+    window.alert(error.message);
+    return null;
+  }
+}
+function saveJson() {
+  const data = renderExportPreview();
+  if (!data) return;
+  const blob = new Blob([JSON.stringify(data, null, 4)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a"); link.href = url; link.download = `${data.stationId}.json`;
+  document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setStatus(`${data.stationId}.json をダウンロードしました。`);
+}
+function zipCrc32(bytes){
+  let crc=0xffffffff;
+  for(const byte of bytes){crc^=byte;for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}
+  return (crc^0xffffffff)>>>0;
+}
+function createStoredZip(files){
+  const encoder=new TextEncoder(),localParts=[],centralParts=[];let offset=0;
+  const now=new Date();
+  const dosTime=((now.getHours()&31)<<11)|((now.getMinutes()&63)<<5)|(Math.floor(now.getSeconds()/2)&31);
+  const dosDate=(((Math.max(1980,now.getFullYear())-1980)&127)<<9)|(((now.getMonth()+1)&15)<<5)|(now.getDate()&31);
+  for(const file of files){
+    const name=encoder.encode(file.name),data=typeof file.data==='string'?encoder.encode(file.data):file.data;
+    if(name.length>65535)throw new Error('ZIP内のファイル名が長すぎます。');
+    const crc=zipCrc32(data),local=new Uint8Array(30+name.length+data.length),lv=new DataView(local.buffer);
+    lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x0800,true);lv.setUint16(8,0,true);
+    lv.setUint16(10,dosTime,true);lv.setUint16(12,dosDate,true);lv.setUint32(14,crc,true);
+    lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);lv.setUint16(26,name.length,true);lv.setUint16(28,0,true);
+    local.set(name,30);local.set(data,30+name.length);localParts.push(local);
+    const central=new Uint8Array(46+name.length),cv=new DataView(central.buffer);
+    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);
+    cv.setUint16(10,0,true);cv.setUint16(12,dosTime,true);cv.setUint16(14,dosDate,true);cv.setUint32(16,crc,true);
+    cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,name.length,true);
+    cv.setUint16(30,0,true);cv.setUint16(32,0,true);cv.setUint16(34,0,true);cv.setUint16(36,0,true);
+    cv.setUint32(38,0,true);cv.setUint32(42,offset,true);central.set(name,46);centralParts.push(central);offset+=local.length;
+  }
+  const centralSize=centralParts.reduce((sum,part)=>sum+part.length,0),end=new Uint8Array(22),ev=new DataView(end.buffer);
+  if(files.length>65535)throw new Error('ZIP内のファイル数が上限を超えています。');
+  ev.setUint32(0,0x06054b50,true);ev.setUint16(4,0,true);ev.setUint16(6,0,true);
+  ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);ev.setUint16(20,0,true);
+  return new Blob([...localParts,...centralParts,end],{type:'application/zip'});
+}
+function triggerBlobDownload(blob,filename){
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function saveTimetableZip() {
+  const data = renderExportPreview();
+  if (!data) return;
+  try {
+    const jsonText = JSON.stringify(data, null, 4);
+    const fileName = `${data.stationId}.json`;
+    const zip = createStoredZip([
+      { name: `data/departureBoardTimetables/${fileName}`, data: jsonText }
+    ]);
+    triggerBlobDownload(zip, `${data.stationId}_timetable.zip`);
+    setStatus(`${data.stationId}_timetable.zip を作成しました。時刻表JSONだけを格納しています。`);
+  } catch (error) {
+    setStatus(`ZIPを作成できませんでした：${error.message}`, true);
+    window.alert(error.message);
+  }
+}
+async function loadJson(file) {
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    if (!parsed || parsed.version !== 1 || typeof parsed.stationId !== "string" || !Array.isArray(parsed.departures)) {
+      throw new Error("JSON形式が違います。version・stationId・departures が必要です。");
+    }
+    const next = parsed.departures.map((item, index) => {
+      const time = normalizeTime(item.time);
+      if (!time) throw new Error(`${index + 1}件目のtimeが正しくありません。`);
+      const id = String(item.id ?? "").trim();
+      const platformId = String(item.platformId ?? item.platform_id ?? "").trim();
+      const type = String(item.type ?? "").trim();
+      const destination = String(item.destination ?? "").trim();
+      const line = String(item.line ?? "").trim();
+      const trainName = String(item.trainName ?? "").trim();
+      const trainNumber = String(item.trainNumber ?? "").trim();
+      if (!id || !platformId || !destination) throw new Error(`${index + 1}件目に必要な項目がありません。`);
+      if (!type && !line && !trainName && !trainNumber) throw new Error(`${index + 1}件目は種別・路線名・列車名・号数のいずれかが必要です。`);
+      return {
+        ...item, id, platformId, time, type, destination, line, trainName, trainNumber,
+        colors: normalizeColors(item.colors, item.typeColor),
+        greenCarExplicit: Object.prototype.hasOwnProperty.call(item, "greenCar"),
+        autoId: false
+      };
+    });
+    state.stationId = parsed.stationId;
+    $("stationId").value = parsed.stationId;
+    state.lineDefaults = Array.isArray(parsed.lineDefaults)
+      ? parsed.lineDefaults.map(normalizeLineDefault).filter(rule => rule.line)
+      : [];
+    state.trainNameDefaults = Array.isArray(parsed.trainNameDefaults)
+      ? parsed.trainNameDefaults.map(normalizeTrainNameDefault).filter(rule => rule.trainName)
+      : [];
+    state.departures = next;
+    renderLineDefaults();
+    renderTrainNameDefaults();
+    for (const departure of state.departures) {
+      applyLineDefaultsToDeparture(departure, true);
+      applyTrainNameDefaultsToDeparture(departure);
+    }
+    render();
+    setStatus(`${file.name} を読み込みました。${next.length}件の列車データ、${state.lineDefaults.length}件の路線ルール、${state.trainNameDefaults.length}件の列車名ルールを復元しました。`);
+  } catch (error) {
+    console.error(error); setStatus(`読み込みに失敗しました：${error.message}`, true);
+    window.alert(`JSONを読み込めませんでした。\n${error.message}`);
+  }
+}
+
+function openImport() { $("importModal").classList.add("open"); $("importText").focus(); }
+function closeImport() { $("importModal").classList.remove("open"); }
+
+$("stationId").addEventListener("change", () => {
+  state.stationId = $("stationId").value.trim();
+  regenerateAutomaticIds(); render(); setStatus("駅IDを更新しました。自動生成IDも更新しました。");
+});
+$("defaultPlatformId").addEventListener("change", () => { state.defaultPlatformId = $("defaultPlatformId").value.trim(); });
+$("addRow").addEventListener("click", () => { addDeparture({ platformId: $("defaultPlatformId").value.trim() }); setStatus("列車データを追加しました。"); });
+$("addLineDefault").addEventListener("click", () => {
+  state.lineDefaults.push({ line: "", cars: "", greenCar: "" });
+  renderLineDefaults();
+});
+$("applyLineDefaults").addEventListener("click", applyLineDefaultsToExisting);
+$("addTrainNameDefault").addEventListener("click", () => {
+  state.trainNameDefaults.push({ trainName: "", type: "", cars: "", greenCar: "" });
+  renderTrainNameDefaults();
+});
+$("applyTrainNameDefaults").addEventListener("click", applyTrainNameDefaultsToExisting);
+$("saveButton").addEventListener("click", saveJson);
+$("saveZipButton").addEventListener("click", saveTimetableZip);
+$("previewExportButton").addEventListener("click", renderExportPreview);
+$("loadButton").addEventListener("click", () => $("jsonFile").click());
+$("jsonFile").addEventListener("change", async () => { await loadJson($("jsonFile").files?.[0]); $("jsonFile").value = ""; });
+$("openImport").addEventListener("click", openImport);
+$("cancelImport").addEventListener("click", closeImport);
+$("analyzeImport").addEventListener("click", analyzeImport);
+$("runImport").addEventListener("click", processImport);
+$("importText").addEventListener("input", () => { analyzedImportText = null; $("importPreviewStatus").textContent = "テキストが変更されました。「未認識の語句を判定」を押してください。"; });
+$("importModal").addEventListener("click", event => { if (event.target === $("importModal")) closeImport(); });
+document.addEventListener("keydown", event => { if (event.key === "Escape") closeImport(); });
+
+initializeBulkColorControls();
+renderLineDefaults();
+renderTrainNameDefaults();
+addDeparture({ id: "aihara-0805", platformId: "platform-1", time: "08:05", type: "local1", destination: "ofuna" });
+addDeparture({ id: "aihara-0817", platformId: "platform-1", time: "08:17", type: "local1", destination: "ofuna" });
+setStatus("サンプルとして aihara.json と同じ2件を表示しています。路線名・列車名のルールで両数やグリーン車などを自動設定できます。");
+</script>
+</body>
+</html>
